@@ -68,8 +68,10 @@ function renderTasks() {
     checkbox.setAttribute("aria-label", `Отметить «${task.title}» выполненным`);
     checkbox.addEventListener("change", () => {
       task.completed = checkbox.checked;
+      task.completedAt = checkbox.checked ? new Date().toISOString() : null;
       saveTasks();
       renderTasks();
+      renderStudyStatistics();
     });
 
     const info = document.createElement("div");
@@ -112,13 +114,15 @@ taskForm.addEventListener("submit", event => {
     id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
     title,
     dueDate: taskDate.value,
-    completed: false
+    completed: false,
+    completedAt: null
   });
 
   saveTasks();
   taskForm.reset();
   taskInput.focus();
   renderTasks();
+  renderStudyStatistics();
 });
 
 filterButtons.forEach(button => {
@@ -307,6 +311,7 @@ let pomodoroRemaining = pomodoroSettings.focus * 60;
 let pomodoroInterval = null;
 let pomodoroEndsAt = null;
 let pomodoroSessions = loadPomodoroSessions();
+let pomodoroFocusHistory = loadPomodoroFocusHistory();
 
 function loadPomodoroSettings() {
   try {
@@ -329,10 +334,20 @@ function loadPomodoroSessions() {
   }
 }
 
+function loadPomodoroFocusHistory() {
+  try {
+    const history = JSON.parse(localStorage.getItem(POMODORO_STORAGE_KEY) || "{}").focusHistory;
+    return Array.isArray(history) ? history.filter(item => typeof item === "string" && !Number.isNaN(Date.parse(item))) : [];
+  } catch {
+    return [];
+  }
+}
+
 function savePomodoroData() {
   localStorage.setItem(POMODORO_STORAGE_KEY, JSON.stringify({
     settings: pomodoroSettings,
-    sessions: pomodoroSessions
+    sessions: pomodoroSessions,
+    focusHistory: pomodoroFocusHistory
   }));
 }
 
@@ -390,7 +405,9 @@ function completePomodoro() {
   pomodoroRemaining = 0;
   if (pomodoroMode === "focus") {
     pomodoroSessions += 1;
+    pomodoroFocusHistory.push(new Date().toISOString());
     savePomodoroData();
+    renderStudyStatistics();
     pomodoroStatus.textContent = "Сессия завершена! Сделай перерыв.";
   } else {
     pomodoroStatus.textContent = "Перерыв завершён. Можно возвращаться к учёбе.";
@@ -475,3 +492,49 @@ document.querySelector("#focusMinutes").value = pomodoroSettings.focus;
 document.querySelector("#shortMinutes").value = pomodoroSettings.short;
 document.querySelector("#longMinutes").value = pomodoroSettings.long;
 renderPomodoro();
+
+
+// StudyFlow 2.0 — progress dashboard
+function renderStudyStatistics() {
+  const completed = tasks.filter(task => task.completed).length;
+  const focusTotal = pomodoroSessions;
+  const eventTotal = calendarEvents.length;
+  document.querySelector("#insightCompleted").textContent = completed;
+  document.querySelector("#insightFocus").textContent = focusTotal;
+  document.querySelector("#insightEvents").textContent = eventTotal;
+
+  const chart = document.querySelector("#activityChart");
+  if (!chart) return;
+  chart.replaceChildren();
+  const days = [];
+  const today = new Date();
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+    const key = toDateKey(date);
+    const taskCount = tasks.filter(task => task.completedAt && toDateKey(new Date(task.completedAt)) === key).length;
+    const focusCount = pomodoroFocusHistory.filter(timestamp => toDateKey(new Date(timestamp)) === key).length;
+    days.push({ date, key, count: taskCount + focusCount, taskCount, focusCount });
+  }
+  const maxCount = Math.max(1, ...days.map(day => day.count));
+  days.forEach(day => {
+    const column = document.createElement("div");
+    column.className = "activity-day";
+    const wrap = document.createElement("div");
+    wrap.className = "activity-bar-wrap";
+    const bar = document.createElement("div");
+    bar.className = "activity-bar";
+    bar.style.height = day.count ? Math.max(7, day.count / maxCount * 100) + "%" : "3px";
+    bar.title = day.count + " действий: " + day.taskCount + " заданий, " + day.focusCount + " фокус-сессий";
+    wrap.append(bar);
+    const label = document.createElement("span");
+    label.textContent = new Intl.DateTimeFormat("ru-RU", { weekday: "short" }).format(day.date).replace(".", "");
+    column.append(wrap, label);
+    chart.append(column);
+  });
+  const weekTotal = days.reduce((sum, day) => sum + day.count, 0);
+  document.querySelector("#activityNote").textContent = weekTotal
+    ? "За последние 7 дней: " + weekTotal + " действий — " + days.reduce((sum, day) => sum + day.taskCount, 0) + " заданий и " + days.reduce((sum, day) => sum + day.focusCount, 0) + " фокус-сессий."
+    : "Пока нет записей за эту неделю. Выполни задание или заверши фокус-сессию — и здесь появится активность.";
+}
+
+renderStudyStatistics();
