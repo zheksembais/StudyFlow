@@ -285,3 +285,193 @@ eventForm.addEventListener("submit", event => {
 });
 
 renderCalendar();
+
+
+// StudyFlow 2.0 — Pomodoro focus timer
+const POMODORO_STORAGE_KEY = "studyflow.pomodoro.v1";
+const pomodoroClock = document.querySelector("#pomodoroClock");
+const pomodoroStatus = document.querySelector("#pomodoroStatus");
+const pomodoroStart = document.querySelector("#pomodoroStart");
+const pomodoroReset = document.querySelector("#pomodoroReset");
+const pomodoroSessionsLabel = document.querySelector("#pomodoroSessions");
+const pomodoroTabs = document.querySelectorAll(".pomodoro-tab");
+const pomodoroDefaults = { focus: 25, short: 5, long: 15 };
+const pomodoroMessages = {
+  focus: "Время сосредоточиться на одной задаче.",
+  short: "Небольшая пауза поможет восстановить силы.",
+  long: "Отдохни подольше — ты хорошо поработал."
+};
+let pomodoroSettings = loadPomodoroSettings();
+let pomodoroMode = "focus";
+let pomodoroRemaining = pomodoroSettings.focus * 60;
+let pomodoroInterval = null;
+let pomodoroEndsAt = null;
+let pomodoroSessions = loadPomodoroSessions();
+
+function loadPomodoroSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(POMODORO_STORAGE_KEY) || "{}");
+    return Object.fromEntries(Object.entries(pomodoroDefaults).map(([key, fallback]) => {
+      const value = Number(saved.settings?.[key]);
+      return [key, Number.isInteger(value) && value >= 1 && value <= (key === "focus" ? 90 : key === "short" ? 30 : 60) ? value : fallback];
+    }));
+  } catch {
+    return { ...pomodoroDefaults };
+  }
+}
+
+function loadPomodoroSessions() {
+  try {
+    const value = Number(JSON.parse(localStorage.getItem(POMODORO_STORAGE_KEY) || "{}").sessions);
+    return Number.isInteger(value) && value >= 0 ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function savePomodoroData() {
+  localStorage.setItem(POMODORO_STORAGE_KEY, JSON.stringify({
+    settings: pomodoroSettings,
+    sessions: pomodoroSessions
+  }));
+}
+
+function formatPomodoroTime(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return String(minutes).padStart(2, "0") + ":" + String(remainder).padStart(2, "0");
+}
+
+function renderPomodoro() {
+  pomodoroClock.textContent = formatPomodoroTime(pomodoroRemaining);
+  pomodoroSessionsLabel.textContent = pomodoroSessions + (pomodoroSessions === 1 ? " сессия завершена" : " сессий завершено");
+  pomodoroTabs.forEach(tab => {
+    const active = tab.dataset.mode === pomodoroMode;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-pressed", String(active));
+  });
+  document.title = (pomodoroInterval ? formatPomodoroTime(pomodoroRemaining) + " · " : "") + "StudyFlow — учебный планировщик";
+}
+
+function stopPomodoroInterval() {
+  if (pomodoroInterval !== null) {
+    clearInterval(pomodoroInterval);
+    pomodoroInterval = null;
+  }
+  pomodoroEndsAt = null;
+}
+
+function playPomodoroSignal() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    const context = new AudioContextClass();
+    [660, 880, 660].forEach((frequency, index) => {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.frequency.value = frequency;
+      oscillator.type = "sine";
+      gain.gain.setValueAtTime(0.0001, context.currentTime + index * 0.24);
+      gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + index * 0.24 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + index * 0.24 + 0.2);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(context.currentTime + index * 0.24);
+      oscillator.stop(context.currentTime + index * 0.24 + 0.22);
+    });
+    window.setTimeout(() => context.close(), 1200);
+  } catch (error) {
+    // Audio is optional; the timer still works if browser audio is unavailable.
+  }
+}
+
+function completePomodoro() {
+  stopPomodoroInterval();
+  pomodoroRemaining = 0;
+  if (pomodoroMode === "focus") {
+    pomodoroSessions += 1;
+    savePomodoroData();
+    pomodoroStatus.textContent = "Сессия завершена! Сделай перерыв.";
+  } else {
+    pomodoroStatus.textContent = "Перерыв завершён. Можно возвращаться к учёбе.";
+  }
+  pomodoroStart.textContent = "Начать снова";
+  playPomodoroSignal();
+  renderPomodoro();
+}
+
+function tickPomodoro() {
+  if (!pomodoroEndsAt) return;
+  pomodoroRemaining = Math.max(0, Math.ceil((pomodoroEndsAt - Date.now()) / 1000));
+  if (pomodoroRemaining === 0) {
+    completePomodoro();
+    return;
+  }
+  renderPomodoro();
+}
+
+function startPomodoro() {
+  if (pomodoroInterval !== null) {
+    stopPomodoroInterval();
+    pomodoroStart.textContent = "Продолжить";
+    pomodoroStatus.textContent = "Таймер на паузе.";
+    renderPomodoro();
+    return;
+  }
+  if (pomodoroRemaining <= 0) pomodoroRemaining = pomodoroSettings[pomodoroMode] * 60;
+  pomodoroEndsAt = Date.now() + pomodoroRemaining * 1000;
+  pomodoroStart.textContent = "Пауза";
+  pomodoroStatus.textContent = pomodoroMessages[pomodoroMode];
+  pomodoroInterval = window.setInterval(tickPomodoro, 250);
+  tickPomodoro();
+}
+
+function resetPomodoro() {
+  stopPomodoroInterval();
+  pomodoroRemaining = pomodoroSettings[pomodoroMode] * 60;
+  pomodoroStart.textContent = "Начать";
+  pomodoroStatus.textContent = pomodoroMessages[pomodoroMode];
+  renderPomodoro();
+}
+
+pomodoroStart.addEventListener("click", startPomodoro);
+pomodoroReset.addEventListener("click", resetPomodoro);
+
+pomodoroTabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    stopPomodoroInterval();
+    pomodoroMode = tab.dataset.mode;
+    pomodoroRemaining = pomodoroSettings[pomodoroMode] * 60;
+    pomodoroStart.textContent = "Начать";
+    pomodoroStatus.textContent = pomodoroMessages[pomodoroMode];
+    renderPomodoro();
+  });
+});
+
+document.querySelector("#savePomodoroSettings").addEventListener("click", () => {
+  const inputs = {
+    focus: document.querySelector("#focusMinutes"),
+    short: document.querySelector("#shortMinutes"),
+    long: document.querySelector("#longMinutes")
+  };
+  const limits = { focus: 90, short: 30, long: 60 };
+  const nextSettings = {};
+  for (const [key, input] of Object.entries(inputs)) {
+    const value = Number(input.value);
+    if (!Number.isInteger(value) || value < 1 || value > limits[key]) {
+      input.focus();
+      pomodoroStatus.textContent = "Проверь длительность: введи число в допустимом диапазоне.";
+      return;
+    }
+    nextSettings[key] = value;
+  }
+  pomodoroSettings = nextSettings;
+  savePomodoroData();
+  resetPomodoro();
+  pomodoroStatus.textContent = "Настройки сохранены.";
+});
+
+document.querySelector("#focusMinutes").value = pomodoroSettings.focus;
+document.querySelector("#shortMinutes").value = pomodoroSettings.short;
+document.querySelector("#longMinutes").value = pomodoroSettings.long;
+renderPomodoro();
