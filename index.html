@@ -29,7 +29,7 @@
     <main class="main-content" id="overview">
       <header class="topbar">
         <div><span class="eyebrow">ТВОЙ УЧЕБНЫЙ ЦЕНТР</span><h1>Обзор</h1></div>
-        <div class="today-chip" id="todayDate">Сегодня</div>
+        <div class="topbar-actions"><div class="today-chip" id="todayDate">Сегодня</div><button class="settings-open" id="openSettings" type="button">⚙ Настройки</button></div>
       </header>
 
       <section class="welcome-card">
@@ -152,6 +152,19 @@
       </section>
       <footer>StudyFlow <span>·</span> Твой учебный ритм</footer>
     </main>
+
   </div>
+  <dialog class="settings-dialog" id="settingsDialog">
+    <form class="settings-panel">
+      <div class="settings-heading"><div><span class="eyebrow">ПЕРСОНАЛИЗАЦИЯ</span><h2>Настройки</h2></div><button class="settings-close" id="closeSettings" type="button">×</button></div>
+      <label class="setting-field">Имя профиля<input id="profileName" maxlength="32" placeholder="Например, Сержан"></label>
+      <label class="setting-field">Оформление<select id="themeSelect"><option value="dark">Тёмное</option><option value="light">Светлое</option></select></label>
+      <label class="setting-toggle"><span><strong>Звуковой сигнал</strong><small>Сигнал по окончании таймера</small></span><input id="soundEnabled" type="checkbox" checked></label>
+      <div class="settings-actions"><button id="exportData" type="button">Экспортировать данные</button><button id="importData" type="button">Импортировать данные</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+      <p class="settings-hint" id="settingsMessage" role="status"></p>
+      <div class="settings-danger"><strong>Опасная зона</strong><p>Удаление очистит задания, события и настройки на этом устройстве.</p><button id="resetData" type="button">Сбросить все данные</button></div>
+      <button class="settings-done" id="saveSettings" type="button">Сохранить настройки</button>
+    </form>
+  </dialog>
 </body>
 </html>
