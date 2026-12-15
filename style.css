@@ -136,3 +136,31 @@ footer span { padding: 0 5px; }
   .calendar-month-controls { gap: 7px; }
   .calendar-month-controls strong { min-width: 105px; font-size: 11px; }
 }
+
+
+/* StudyFlow 2.0 — Pomodoro focus timer */
+.pomodoro-section { margin-top: 42px; }
+.pomodoro-card { margin-top: 18px; padding: 24px; border: 1px solid var(--border); border-radius: 16px; background: radial-gradient(circle at 50% 35%,rgba(139,156,255,.12),transparent 48%),var(--panel); text-align: center; }
+.pomodoro-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; }
+.pomodoro-tab { border: 1px solid var(--border); background: transparent; color: var(--muted); border-radius: 9px; padding: 9px 12px; font-size: 11px; cursor: pointer; }
+.pomodoro-tab.active { background: rgba(139,156,255,.16); color: #dce2ff; border-color: rgba(139,156,255,.35); }
+.pomodoro-clock { margin: 24px 0 5px; color: var(--text); font-size: clamp(58px,12vw,82px); line-height: 1; font-weight: 800; letter-spacing: -4px; font-variant-numeric: tabular-nums; }
+.pomodoro-status { min-height: 20px; color: var(--muted); font-size: 12px; }
+.pomodoro-actions { display: flex; justify-content: center; gap: 9px; margin: 20px 0 8px; }
+.pomodoro-primary, .pomodoro-secondary { border-radius: 10px; padding: 11px 22px; font-size: 12px; font-weight: 750; cursor: pointer; }
+.pomodoro-primary { border: 0; color: #11182d; background: var(--accent-2); min-width: 125px; }
+.pomodoro-primary:hover { background: #c0c8ff; }
+.pomodoro-secondary { border: 1px solid var(--border); color: var(--text); background: transparent; }
+.pomodoro-settings { max-width: 540px; margin: 20px auto 0; border-top: 1px solid var(--border); padding-top: 14px; text-align: left; }
+.pomodoro-settings summary { color: var(--muted); font-size: 11px; cursor: pointer; text-align: center; }
+.pomodoro-settings-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; margin-top: 14px; }
+.pomodoro-settings-grid label { display: grid; gap: 6px; color: var(--muted); font-size: 10px; }
+.pomodoro-settings-grid input { width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); padding: 9px; }
+.pomodoro-settings-grid button { grid-column: 1/-1; border: 0; border-radius: 8px; padding: 10px; background: var(--panel-2); color: var(--text); cursor: pointer; font-size: 11px; }
+@media (max-width: 520px) {
+  .pomodoro-card { padding: 17px 12px; }
+  .pomodoro-tabs { gap: 5px; }
+  .pomodoro-tab { padding: 8px 9px; font-size: 10px; }
+  .pomodoro-settings-grid { grid-template-columns: 1fr; }
+  .pomodoro-settings-grid button { grid-column: auto; }
+}
