@@ -17,6 +17,7 @@
         <a class="nav-link active" href="#overview"><span>◫</span> Обзор</a>
         <a class="nav-link" href="#calendar"><span>▦</span> Календарь</a>
         <a class="nav-link" href="#pomodoro"><span>◷</span> Фокус</a>
+        <a class="nav-link" href="#statistics"><span>▥</span> Статистика</a>
         <a class="nav-link" href="#tasks"><span>✓</span> Мои задания</a>
       </nav>
       <div class="sidebar-bottom">
@@ -46,6 +47,24 @@
         <article class="stat-card"><span>Осталось</span><strong id="leftCount">0</strong><small>Можно сделать сегодня</small></article>
       </section>
 
+
+
+      <section class="statistics-section" id="statistics">
+        <div class="section-heading">
+          <div><span class="eyebrow">ТВОЙ ПРОГРЕСС</span><h2>Статистика учёбы</h2></div>
+          <span class="task-counter">Последние 7 дней</span>
+        </div>
+        <div class="insights-grid">
+          <article class="insight-card"><span>Выполнено заданий</span><strong id="insightCompleted">0</strong><small>Всего за всё время</small></article>
+          <article class="insight-card"><span>Фокус-сессии</span><strong id="insightFocus">0</strong><small>Завершённые занятия</small></article>
+          <article class="insight-card"><span>Запланировано</span><strong id="insightEvents">0</strong><small>События календаря</small></article>
+        </div>
+        <div class="activity-card">
+          <div class="activity-heading"><div><strong>Учебная активность</strong><small>Задания и фокус-сессии по дням</small></div><span class="activity-legend"><i></i> Активность</span></div>
+          <div class="activity-chart" id="activityChart" role="img" aria-label="График активности за последние семь дней"></div>
+          <p class="activity-note" id="activityNote">Здесь появится твоя активность, когда начнёшь заниматься.</p>
+        </div>
+      </section>
 
       <section class="calendar-section" id="calendar">
         <div class="section-heading">
