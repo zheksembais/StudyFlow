@@ -256,6 +256,7 @@ function renderCalendarAgenda() {
         calendarEvents = calendarEvents.filter(event => event.id !== item.id);
         saveCalendarEvents();
         renderCalendar();
+        renderStudyStatistics();
       });
       card.append(remove);
     }
@@ -286,6 +287,7 @@ eventForm.addEventListener("submit", event => {
   saveCalendarEvents();
   eventForm.reset();
   renderCalendar();
+  renderStudyStatistics();
 });
 
 renderCalendar();
