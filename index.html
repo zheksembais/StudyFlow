@@ -15,6 +15,9 @@
       <p class="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</p>
       <nav>
         <a class="nav-link active" href="#overview"><span>◫</span> Обзор</a>
+        <a class="nav-link" href="#calendar"><span>▦</span> Календарь</a>
+        <a class="nav-link" href="#pomodoro"><span>◷</span> Фокус</a>
+        <a class="nav-link" href="#statistics"><span>▥</span> Статистика</a>
         <a class="nav-link" href="#tasks"><span>✓</span> Мои задания</a>
       </nav>
       <div class="sidebar-bottom">
@@ -26,7 +29,7 @@
     <main class="main-content" id="overview">
       <header class="topbar">
         <div><span class="eyebrow">ТВОЙ УЧЕБНЫЙ ЦЕНТР</span><h1>Обзор</h1></div>
-        <div class="today-chip" id="todayDate">Сегодня</div>
+        <div class="topbar-actions"><div class="today-chip" id="todayDate">Сегодня</div><button class="settings-open" id="openSettings" type="button">⚙ Настройки</button></div>
       </header>
 
       <section class="welcome-card">
@@ -42,6 +45,85 @@
         <article class="stat-card"><span>Всего заданий</span><strong id="totalCount">0</strong><small>В твоём списке</small></article>
         <article class="stat-card"><span>Выполнено</span><strong id="doneCount">0</strong><small>Отличная работа</small></article>
         <article class="stat-card"><span>Осталось</span><strong id="leftCount">0</strong><small>Можно сделать сегодня</small></article>
+      </section>
+
+
+
+      <section class="statistics-section" id="statistics">
+        <div class="section-heading">
+          <div><span class="eyebrow">ТВОЙ ПРОГРЕСС</span><h2>Статистика учёбы</h2></div>
+          <span class="task-counter">Последние 7 дней</span>
+        </div>
+        <div class="insights-grid">
+          <article class="insight-card"><span>Выполнено заданий</span><strong id="insightCompleted">0</strong><small>Всего за всё время</small></article>
+          <article class="insight-card"><span>Фокус-сессии</span><strong id="insightFocus">0</strong><small>Завершённые занятия</small></article>
+          <article class="insight-card"><span>Запланировано</span><strong id="insightEvents">0</strong><small>События календаря</small></article>
+        </div>
+        <div class="activity-card">
+          <div class="activity-heading"><div><strong>Учебная активность</strong><small>Задания и фокус-сессии по дням</small></div><span class="activity-legend"><i></i> Активность</span></div>
+          <div class="activity-chart" id="activityChart" role="img" aria-label="График активности за последние семь дней"></div>
+          <p class="activity-note" id="activityNote">Здесь появится твоя активность, когда начнёшь заниматься.</p>
+        </div>
+      </section>
+
+      <section class="calendar-section" id="calendar">
+        <div class="section-heading">
+          <div><span class="eyebrow">ТВОЁ РАСПИСАНИЕ</span><h2>Учебный календарь</h2></div>
+          <div class="calendar-month-controls">
+            <button class="calendar-nav-btn" id="prevMonth" type="button" aria-label="Предыдущий месяц">‹</button>
+            <strong id="calendarMonth" aria-live="polite"></strong>
+            <button class="calendar-nav-btn" id="nextMonth" type="button" aria-label="Следующий месяц">›</button>
+          </div>
+        </div>
+        <div class="calendar-layout">
+          <div class="calendar-panel">
+            <div class="calendar-weekdays" aria-hidden="true">
+              <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+            </div>
+            <div class="calendar-grid" id="calendarGrid" aria-label="Дни месяца"></div>
+            <p class="calendar-hint">Точки показывают дни с заданиями или событиями. Выбери дату, чтобы посмотреть план.</p>
+          </div>
+          <div class="calendar-day-panel">
+            <span class="eyebrow">ВЫБРАННАЯ ДАТА</span>
+            <h3 id="selectedDateTitle">Сегодня</h3>
+            <div class="calendar-agenda" id="calendarAgenda"></div>
+            <form class="event-form" id="eventForm">
+              <label for="eventTitle">Новое событие</label>
+              <input id="eventTitle" type="text" maxlength="80" placeholder="Например: подготовка к экзамену" required>
+              <button type="submit">Добавить событие <span>＋</span></button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+
+      <section class="pomodoro-section" id="pomodoro">
+        <div class="section-heading">
+          <div><span class="eyebrow">ВРЕМЯ ДЛЯ СЕБЯ</span><h2>Режим концентрации</h2></div>
+          <span class="task-counter" id="pomodoroSessions">0 сессий завершено</span>
+        </div>
+        <div class="pomodoro-card">
+          <div class="pomodoro-tabs" role="group" aria-label="Режим таймера">
+            <button class="pomodoro-tab active" type="button" data-mode="focus" aria-pressed="true">Фокус</button>
+            <button class="pomodoro-tab" type="button" data-mode="short" aria-pressed="false">Короткий перерыв</button>
+            <button class="pomodoro-tab" type="button" data-mode="long" aria-pressed="false">Длинный перерыв</button>
+          </div>
+          <div class="pomodoro-clock" id="pomodoroClock" role="timer" aria-live="off">25:00</div>
+          <p class="pomodoro-status" id="pomodoroStatus" aria-live="polite">Время сосредоточиться на одной задаче.</p>
+          <div class="pomodoro-actions">
+            <button class="pomodoro-primary" id="pomodoroStart" type="button">Начать</button>
+            <button class="pomodoro-secondary" id="pomodoroReset" type="button">Сбросить</button>
+          </div>
+          <details class="pomodoro-settings">
+            <summary>Настроить длительность</summary>
+            <div class="pomodoro-settings-grid">
+              <label>Фокус, мин<input id="focusMinutes" type="number" min="1" max="90" value="25"></label>
+              <label>Короткий перерыв, мин<input id="shortMinutes" type="number" min="1" max="30" value="5"></label>
+              <label>Длинный перерыв, мин<input id="longMinutes" type="number" min="1" max="60" value="15"></label>
+              <button id="savePomodoroSettings" type="button">Сохранить</button>
+            </div>
+          </details>
+        </div>
       </section>
 
       <section class="tasks-section" id="tasks">
@@ -70,6 +152,19 @@
       </section>
       <footer>StudyFlow <span>·</span> Твой учебный ритм</footer>
     </main>
+
   </div>
+  <dialog class="settings-dialog" id="settingsDialog">
+    <form class="settings-panel">
+      <div class="settings-heading"><div><span class="eyebrow">ПЕРСОНАЛИЗАЦИЯ</span><h2>Настройки</h2></div><button class="settings-close" id="closeSettings" type="button">×</button></div>
+      <label class="setting-field">Имя профиля<input id="profileName" maxlength="32" placeholder="Например, Сержан"></label>
+      <label class="setting-field">Оформление<select id="themeSelect"><option value="dark">Тёмное</option><option value="light">Светлое</option></select></label>
+      <label class="setting-toggle"><span><strong>Звуковой сигнал</strong><small>Сигнал по окончании таймера</small></span><input id="soundEnabled" type="checkbox" checked></label>
+      <div class="settings-actions"><button id="exportData" type="button">Экспортировать данные</button><button id="importData" type="button">Импортировать данные</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+      <p class="settings-hint" id="settingsMessage" role="status"></p>
+      <div class="settings-danger"><strong>Опасная зона</strong><p>Удаление очистит задания, события и настройки на этом устройстве.</p><button id="resetData" type="button">Сбросить все данные</button></div>
+      <button class="settings-done" id="saveSettings" type="button">Сохранить настройки</button>
+    </form>
+  </dialog>
 </body>
 </html>
