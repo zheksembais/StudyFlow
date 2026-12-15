@@ -15,6 +15,7 @@
       <p class="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</p>
       <nav>
         <a class="nav-link active" href="#overview"><span>◫</span> Обзор</a>
+        <a class="nav-link" href="#calendar"><span>▦</span> Календарь</a>
         <a class="nav-link" href="#tasks"><span>✓</span> Мои задания</a>
       </nav>
       <div class="sidebar-bottom">
@@ -42,6 +43,37 @@
         <article class="stat-card"><span>Всего заданий</span><strong id="totalCount">0</strong><small>В твоём списке</small></article>
         <article class="stat-card"><span>Выполнено</span><strong id="doneCount">0</strong><small>Отличная работа</small></article>
         <article class="stat-card"><span>Осталось</span><strong id="leftCount">0</strong><small>Можно сделать сегодня</small></article>
+      </section>
+
+
+      <section class="calendar-section" id="calendar">
+        <div class="section-heading">
+          <div><span class="eyebrow">ТВОЁ РАСПИСАНИЕ</span><h2>Учебный календарь</h2></div>
+          <div class="calendar-month-controls">
+            <button class="calendar-nav-btn" id="prevMonth" type="button" aria-label="Предыдущий месяц">‹</button>
+            <strong id="calendarMonth" aria-live="polite"></strong>
+            <button class="calendar-nav-btn" id="nextMonth" type="button" aria-label="Следующий месяц">›</button>
+          </div>
+        </div>
+        <div class="calendar-layout">
+          <div class="calendar-panel">
+            <div class="calendar-weekdays" aria-hidden="true">
+              <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+            </div>
+            <div class="calendar-grid" id="calendarGrid" aria-label="Дни месяца"></div>
+            <p class="calendar-hint">Точки показывают дни с заданиями или событиями. Выбери дату, чтобы посмотреть план.</p>
+          </div>
+          <div class="calendar-day-panel">
+            <span class="eyebrow">ВЫБРАННАЯ ДАТА</span>
+            <h3 id="selectedDateTitle">Сегодня</h3>
+            <div class="calendar-agenda" id="calendarAgenda"></div>
+            <form class="event-form" id="eventForm">
+              <label for="eventTitle">Новое событие</label>
+              <input id="eventTitle" type="text" maxlength="80" placeholder="Например: подготовка к экзамену" required>
+              <button type="submit">Добавить событие <span>＋</span></button>
+            </form>
+          </div>
+        </div>
       </section>
 
       <section class="tasks-section" id="tasks">
