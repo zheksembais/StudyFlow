@@ -379,6 +379,7 @@ function stopPomodoroInterval() {
 }
 
 function playPomodoroSignal() {
+  if (localStorage.getItem("studyflow.sound.v1") === "false") return;
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
@@ -540,3 +541,46 @@ function renderStudyStatistics() {
 }
 
 renderStudyStatistics();
+
+const settingsDialog=document.querySelector("#settingsDialog");
+const settingsMessage=document.querySelector("#settingsMessage");
+const profileKey="studyflow.profile.v1", themeKey="studyflow.theme.v1", soundKey="studyflow.sound.v1";
+function applyName(name){const value=name.trim()||"Студент";document.querySelector(".sidebar-bottom strong").textContent=value;document.querySelector(".profile-avatar").textContent=Array.from(value)[0].toUpperCase();}
+function applyTheme(theme){document.documentElement.dataset.theme=theme==="light"?"light":"dark";}
+function showSettings(){document.querySelector("#profileName").value=localStorage.getItem(profileKey)||"Студент";document.querySelector("#themeSelect").value=localStorage.getItem(themeKey)||"dark";document.querySelector("#soundEnabled").checked=localStorage.getItem(soundKey)!=="false";settingsMessage.textContent="";settingsDialog.showModal();}
+document.querySelector("#openSettings").addEventListener("click",showSettings);
+document.querySelector("#closeSettings").addEventListener("click",()=>settingsDialog.close());
+settingsDialog.addEventListener("click",event=>{if(event.target===settingsDialog)settingsDialog.close();});
+document.querySelector("#saveSettings").addEventListener("click",()=>{
+ const name=document.querySelector("#profileName").value.trim().slice(0,32)||"Студент",theme=document.querySelector("#themeSelect").value,sound=document.querySelector("#soundEnabled").checked;
+ localStorage.setItem(profileKey,name);localStorage.setItem(themeKey,theme);localStorage.setItem(soundKey,String(sound));applyName(name);applyTheme(theme);settingsMessage.textContent="Настройки сохранены.";
+});
+applyName(localStorage.getItem(profileKey)||"Студент");applyTheme(localStorage.getItem(themeKey)||"dark");
+function backupData(){return {app:"StudyFlow",version:1,exportedAt:new Date().toISOString(),tasks,calendarEvents,pomodoro:JSON.parse(localStorage.getItem(POMODORO_STORAGE_KEY)||"{}"),profile:localStorage.getItem(profileKey)||"Студент",theme:localStorage.getItem(themeKey)||"dark",sound:localStorage.getItem(soundKey)!=="false"};}
+document.querySelector("#exportData").addEventListener("click",()=>{
+ const blob=new Blob([JSON.stringify(backupData(),null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="studyflow-backup-"+toDateKey(new Date())+".json";link.click();URL.revokeObjectURL(url);settingsMessage.textContent="Резервная копия подготовлена.";
+});
+document.querySelector("#importData").addEventListener("click",()=>document.querySelector("#importFile").click());
+document.querySelector("#importFile").addEventListener("change",async event=>{
+ const file=event.target.files&&event.target.files[0];if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(data.app!=="StudyFlow"||!Array.isArray(data.tasks)||!Array.isArray(data.calendarEvents))throw new Error("Это не резервная копия StudyFlow.");
+  if(!data.tasks.every(t=>t&&typeof t.title==="string")||!data.calendarEvents.every(e=>e&&typeof e.title==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)))throw new Error("Файл содержит некорректные данные.");
+  tasks=data.tasks;calendarEvents=data.calendarEvents;saveTasks();saveCalendarEvents();
+  if(data.pomodoro&&typeof data.pomodoro==="object")localStorage.setItem(POMODORO_STORAGE_KEY,JSON.stringify(data.pomodoro));
+  if(typeof data.profile==="string")localStorage.setItem(profileKey,data.profile.slice(0,32));
+  if(data.theme==="dark"||data.theme==="light")localStorage.setItem(themeKey,data.theme);
+  if(typeof data.sound==="boolean")localStorage.setItem(soundKey,String(data.sound));
+  pomodoroSettings=loadPomodoroSettings();pomodoroSessions=loadPomodoroSessions();pomodoroFocusHistory=loadPomodoroFocusHistory();
+  renderTasks();renderCalendar();renderStudyStatistics();renderPomodoro();applyName(localStorage.getItem(profileKey)||"Студент");applyTheme(localStorage.getItem(themeKey)||"dark");
+  settingsMessage.textContent="Данные успешно импортированы.";
+ }catch(error){settingsMessage.textContent=error.message||"Не удалось прочитать файл.";}finally{event.target.value="";}
+});
+document.querySelector("#resetData").addEventListener("click",()=>{
+ if(!confirm("Удалить все задания, события, историю и настройки StudyFlow на этом устройстве?"))return;
+ [STORAGE_KEY,EVENT_STORAGE_KEY,POMODORO_STORAGE_KEY,profileKey,themeKey,soundKey].forEach(key=>localStorage.removeItem(key));
+ tasks=[];calendarEvents=[];pomodoroSettings={...pomodoroDefaults};pomodoroSessions=0;pomodoroFocusHistory=[];
+ renderTasks();renderCalendar();renderStudyStatistics();resetPomodoro();applyName("Студент");applyTheme("dark");settingsMessage.textContent="Данные очищены.";
+});
