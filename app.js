@@ -134,3 +134,154 @@ document.querySelector("#todayDate").textContent =
     .format(new Date());
 
 renderTasks();
+
+
+// StudyFlow 2.0 — учебный календарь
+const EVENT_STORAGE_KEY = "studyflow.calendar-events.v1";
+const calendarGrid = document.querySelector("#calendarGrid");
+const calendarMonthLabel = document.querySelector("#calendarMonth");
+const selectedDateTitle = document.querySelector("#selectedDateTitle");
+const calendarAgenda = document.querySelector("#calendarAgenda");
+const eventForm = document.querySelector("#eventForm");
+const eventTitleInput = document.querySelector("#eventTitle");
+let calendarCursor = new Date();
+let selectedCalendarDate = toDateKey(new Date());
+let calendarEvents = loadCalendarEvents();
+
+function toDateKey(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function parseDateKey(key) {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function loadCalendarEvents() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(EVENT_STORAGE_KEY) || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCalendarEvents() {
+  localStorage.setItem(EVENT_STORAGE_KEY, JSON.stringify(calendarEvents));
+}
+
+function dateLabel(key, options = { day: "numeric", month: "long", year: "numeric" }) {
+  return new Intl.DateTimeFormat("ru-RU", options).format(parseDateKey(key));
+}
+
+function itemsForDate(key) {
+  const dueTasks = tasks.filter(task => task.dueDate === key).map(task => ({
+    id: task.id, title: task.title, kind: "Задание", completed: task.completed
+  }));
+  const events = calendarEvents.filter(event => event.date === key).map(event => ({
+    id: event.id, title: event.title, kind: "Событие", completed: false
+  }));
+  return [...events, ...dueTasks];
+}
+
+function renderCalendar() {
+  if (!calendarGrid) return;
+  const year = calendarCursor.getFullYear();
+  const month = calendarCursor.getMonth();
+  calendarMonthLabel.textContent = new Intl.DateTimeFormat("ru-RU", {
+    month: "long", year: "numeric"
+  }).format(calendarCursor);
+
+  const firstDay = new Date(year, month, 1);
+  const mondayOffset = (firstDay.getDay() + 6) % 7;
+  const gridStart = new Date(year, month, 1 - mondayOffset);
+  const todayKey = toDateKey(new Date());
+  calendarGrid.replaceChildren();
+
+  for (let index = 0; index < 42; index += 1) {
+    const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + index);
+    const key = toDateKey(date);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "calendar-day";
+    button.textContent = date.getDate();
+    button.setAttribute("aria-label", dateLabel(key));
+    if (date.getMonth() !== month) button.classList.add("outside");
+    if (key === todayKey) button.classList.add("today");
+    if (key === selectedCalendarDate) button.classList.add("selected");
+    if (itemsForDate(key).length) button.classList.add("has-items");
+    button.addEventListener("click", () => {
+      selectedCalendarDate = key;
+      renderCalendar();
+    });
+    calendarGrid.append(button);
+  }
+
+  selectedDateTitle.textContent = dateLabel(selectedCalendarDate);
+  renderCalendarAgenda();
+}
+
+function renderCalendarAgenda() {
+  calendarAgenda.replaceChildren();
+  const items = itemsForDate(selectedCalendarDate);
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "agenda-empty";
+    empty.textContent = "На эту дату пока ничего не запланировано.";
+    calendarAgenda.append(empty);
+    return;
+  }
+
+  items.forEach(item => {
+    const card = document.createElement("article");
+    card.className = "agenda-item";
+    const title = document.createElement("strong");
+    title.textContent = item.title;
+    const meta = document.createElement("small");
+    meta.textContent = item.kind + (item.completed ? " · выполнено" : "");
+    if (item.kind === "Событие") {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "event-delete";
+      remove.textContent = "×";
+      remove.setAttribute("aria-label", "Удалить событие");
+      remove.addEventListener("click", () => {
+        calendarEvents = calendarEvents.filter(event => event.id !== item.id);
+        saveCalendarEvents();
+        renderCalendar();
+      });
+      card.append(remove);
+    }
+    card.append(title, meta);
+    calendarAgenda.append(card);
+  });
+}
+
+document.querySelector("#prevMonth").addEventListener("click", () => {
+  calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1);
+  renderCalendar();
+});
+
+document.querySelector("#nextMonth").addEventListener("click", () => {
+  calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + 1, 1);
+  renderCalendar();
+});
+
+eventForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const title = eventTitleInput.value.trim();
+  if (!title) return;
+  calendarEvents.push({
+    id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+    title,
+    date: selectedCalendarDate
+  });
+  saveCalendarEvents();
+  eventForm.reset();
+  renderCalendar();
+});
+
+renderCalendar();
